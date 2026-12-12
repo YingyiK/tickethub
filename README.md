@@ -69,5 +69,6 @@ gcloud app deploy                 # deploy to App Engine
 
 ## Team
 
-- Group #: (your group number)
-- Members: (names)
+- Group #: 4
+- Members: Chuanhui He, Yingyi Kong, Xiao Yang, Yitai Huang
+
