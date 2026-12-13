@@ -1,0 +1,39 @@
+{% extends 'core/base.html' %}
+{% block title %}My events{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between;align-items:center">
+  <div><h1>My events</h1><p class="sub">Events you submitted, with sales from v_event_sales.</p></div>
+  {% if verified %}<a class="btn" href="{% url 'org_event_create' %}">+ New event</a>{% endif %}
+</div>
+{% if not verified %}
+  <div class="msg warning">Your organizer account is waiting for an admin to verify it. You can submit events after that.</div>
+{% endif %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Event</th><th>Starts</th><th>Venue</th><th>Status</th><th class="num">Sold / capacity</th><th class="num">Revenue</th><th></th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td><a href="{% url 'org_event_manage' e.EventID %}">{{ e.EventName }}</a><br><span class="muted">{{ e.Category }}</span></td>
+      <td>{{ e.StartTime|date:"M j, Y g:i A" }}</td>
+      <td>{{ e.VenueName }}</td>
+      <td><span class="badge {{ e.Status }}">{{ e.Status }}</span></td>
+      <td class="num">{{ e.SoldCnt }} / {{ e.Capacity }}</td>
+      <td class="num">${{ e.Revenue }}</td>
+      <td><div class="actions">
+        <a class="btn ghost small" href="{% url 'org_event_manage' e.EventID %}">Manage</a>
+        {% if e.editable %}
+          <a class="btn ghost small" href="{% url 'org_event_edit' e.EventID %}">Edit</a>
+          <details class="confirm"><summary class="btn danger small">Delete</summary>
+            <form method="post" action="{% url 'org_event_delete' e.EventID %}">{% csrf_token %}
+              Delete “{{ e.EventName }}”? <button class="danger small" type="submit">Yes, delete</button></form></details>
+        {% endif %}
+      </div></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="empty">No events yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'core/base.html' %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:30px auto">
+  <h1>Create an account</h1>
+  <p class="sub">Customers buy tickets. Organizers submit events once an admin verifies them.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="field"><label for="role">Account type</label>
+      <select id="role" name="role">
+        <option value="User" {% if v.role != 'Organizer' %}selected{% endif %}>Customer</option>
+        <option value="Organizer" {% if v.role == 'Organizer' %}selected{% endif %}>Organizer</option>
+      </select></div>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" value="{{ v.name }}"></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="{{ v.email }}"></div>
+    <div class="grid">
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password"></div>
+      <div class="field"><label for="password2">Repeat password</label><input id="password2" name="password2" type="password"></div>
+    </div>
+    <div class="field"><label for="phone">Phone (customers, optional)</label><input id="phone" name="phone" value="{{ v.phone }}"></div>
+    <div class="field"><label for="company">Company name (organizers)</label><input id="company" name="company" value="{{ v.company }}"></div>
+    <button type="submit">Create account</button>
+  </form>
+</div>
+{% endblock %}

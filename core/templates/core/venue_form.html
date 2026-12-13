@@ -1,0 +1,18 @@
+{% extends 'core/base.html' %}
+{% block title %}{% if venue %}Edit venue{% else %}New venue{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if venue %}Edit {{ venue.VenueName }}{% else %}New venue{% endif %}</h1>
+<p class="sub">After saving, add sections, price zones and seats on the venue page.</p>
+<form method="post" class="card" style="max-width:640px" novalidate>
+  {% csrf_token %}
+  <div class="field"><label for="name">Venue name</label><input id="name" name="name" value="{{ v.name }}" maxlength="100"></div>
+  <div class="field"><label for="street">Street</label><input id="street" name="street" value="{{ v.street }}" maxlength="100"></div>
+  <div class="grid">
+    <div class="field"><label for="city">City</label><input id="city" name="city" value="{{ v.city }}" maxlength="50"></div>
+    <div class="field"><label for="state">State</label><input id="state" name="state" value="{{ v.state }}" maxlength="2" placeholder="CA"></div>
+    <div class="field"><label for="zip">ZIP code</label><input id="zip" name="zip" value="{{ v.zip }}" maxlength="10"></div>
+  </div>
+  <button type="submit">Save venue</button>
+  <a class="btn ghost" href="{% if venue %}{% url 'venue_detail' venue.VenueID %}{% else %}{% url 'venues' %}{% endif %}">Cancel</a>
+</form>
+{% endblock %}

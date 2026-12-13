@@ -1,0 +1,69 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ event.EventName }}{% endblock %}
+{% block content %}
+<h1>{{ event.EventName }} <span class="badge {{ event.Status }}">{{ event.Status }}</span></h1>
+<p class="sub">{{ event.Category }} · {{ event.StartTime|date:"l, M j, Y g:i A" }} – {{ event.EndTime|date:"g:i A" }}
+  · {{ event.VenueName }}, {{ event.Street }}, {{ event.City }}, {{ event.State }} {{ event.ZipCode }}
+  · by {{ event.CompanyName }}</p>
+
+{% if account.role == 'Organizer' and account.id == event.OrganizerID %}
+  <p><a class="btn ghost" href="{% url 'org_event_manage' event.EventID %}">Manage this event</a></p>
+{% endif %}
+
+{% if stats %}
+<div class="stats">
+  <div class="stat"><b>{{ stats.Capacity }}</b><span>Capacity · fn_event_capacity()</span></div>
+  <div class="stat"><b>{{ stats.SoldCnt }}</b><span>Tickets sold · v_event_sales</span></div>
+  {% if account.role == 'Admin' or account.id == event.OrganizerID %}
+  <div class="stat"><b>${{ stats.Revenue }}</b><span>Revenue</span></div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns: 1fr 1fr">
+  <div class="card">
+    <h2 style="margin-top:0">Line-up</h2>
+    {% for p in performers %}<div>{{ p.PerformanceOrder }}. {{ p.PerformerName }} <span class="muted">{{ p.Genre|default:"" }}</span></div>
+    {% empty %}<div class="muted">No performers listed.</div>{% endfor %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Prices</h2>
+    {% for p in prices %}<div>{{ p.ZoneName }}: <b>${{ p.Price }}</b></div>
+    {% empty %}<div class="muted">No prices set.</div>{% endfor %}
+  </div>
+</div>
+
+<h2>Seats</h2>
+{% if not on_sale %}
+  <p class="muted">{% if event.Status == 'Scheduled' %}This event has started, so sales are closed.{% else %}Tickets are not on sale for this event.{% endif %}</p>
+{% elif not account %}
+  <p class="muted"><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> as a customer to buy tickets.</p>
+{% elif account.role != 'User' %}
+  <p class="muted">Only customer accounts can buy tickets.</p>
+{% endif %}
+
+{% if seats %}
+<form method="post" action="{% url 'buy' event.EventID %}">
+  {% csrf_token %}
+  <div class="seats">
+  {% for s in seats %}
+    <label class="seat {% if s.State != 'Available' %}taken{% endif %}">
+      {% if can_buy %}<input type="checkbox" name="seat" value="{{ s.SeatID }}" {% if s.State != 'Available' %}disabled{% endif %}>{% endif %}
+      <span>Sec {{ s.SectionName }} · Row {{ s.RowNo }} · #{{ s.SeatNumber }}<br>
+        <span class="muted">{{ s.ZoneName }}{% if s.Price is not None %} · ${{ s.Price }}{% endif %}</span>
+        <span class="badge {{ s.State }}">{{ s.State }}</span></span>
+    </label>
+  {% endfor %}
+  </div>
+  {% if can_buy %}
+  <div class="card row" style="margin-top:16px">
+    <div class="field"><label for="method">Payment method</label>
+      <select id="method" name="method">{% for m in pay_methods %}<option>{{ m }}</option>{% endfor %}</select></div>
+    <button type="submit">Buy selected seats</button>
+  </div>
+  {% endif %}
+</form>
+{% else %}
+  <p class="muted">No seat inventory yet. It is created when an admin approves the event.</p>
+{% endif %}
+{% endblock %}

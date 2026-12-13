@@ -1,0 +1,36 @@
+{% extends 'core/base.html' %}
+{% block title %}My tickets{% endblock %}
+{% block content %}
+<h1>My tickets</h1>
+<p class="sub">Your orders, newest first. You can ask for a refund before a scheduled event starts.</p>
+{% for o in orders %}
+<div class="card">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <div>
+      <b>Order #{{ o.OrderID }}</b> · <a href="{% url 'event_detail' o.EventID %}">{{ o.EventName }}</a>
+      · {{ o.StartTime|date:"M j, Y g:i A" }}
+      <span class="badge {{ o.OrderStatus }}">{{ o.OrderStatus }}</span>
+      {% if o.EventStatus != 'Scheduled' %}<span class="badge {{ o.EventStatus }}">Event {{ o.EventStatus|lower }}</span>{% endif %}
+      {% if o.RefundStatus %}<span class="badge {{ o.RefundStatus }}">Refund {{ o.RefundStatus|lower }}</span>{% endif %}
+      <div class="muted">Ordered {{ o.OrderTime|date:"M j, Y g:i A" }} · ${{ o.Amount|default:"0.00" }} by {{ o.Method|default:"–" }}</div>
+    </div>
+    {% if o.can_refund %}
+    <details class="confirm"><summary class="btn danger small">Request refund</summary>
+      <form method="post" action="{% url 'request_refund' o.OrderID %}">{% csrf_token %}
+        Refund all ${{ o.Amount|default:"0.00" }} of order #{{ o.OrderID }}? <button class="danger small" type="submit">Yes, request refund</button></form>
+    </details>
+    {% endif %}
+  </div>
+  <table style="margin-top:10px">
+    <thead><tr><th>Ticket</th><th>Seat</th><th>Zone</th><th class="num">Price</th><th>Status</th></tr></thead>
+    <tbody>{% for t in o.tickets %}
+      <tr><td>#{{ t.TicketID }}</td><td>Sec {{ t.SectionName }} · Row {{ t.RowNo }} · #{{ t.SeatNumber }}</td>
+        <td>{{ t.ZoneName }}</td><td class="num">${{ t.TicketPrice }}</td>
+        <td><span class="badge {{ t.TicketStatus }}">{{ t.TicketStatus }}</span></td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% empty %}
+<div class="card empty">You have no orders yet. <a href="{% url 'home' %}">Browse events</a>.</div>
+{% endfor %}
+{% endblock %}
