@@ -24,7 +24,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-insecure-key')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Debug is on locally and off on App Engine unless DJANGO_DEBUG overrides it.
+DEBUG = os.environ.get('DJANGO_DEBUG', '0' if os.environ.get('GAE_ENV') else '1') == '1'
 
 ALLOWED_HOSTS = []
 
@@ -62,6 +63,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.auth.context',
             ],
         },
     },
@@ -109,7 +111,8 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_TZ = True
+# The schema stores naive local DATETIMEs, so the app works with naive datetimes too.
+USE_TZ = False
 
 
 # Static files (CSS, JavaScript, Images)
@@ -133,13 +136,20 @@ CSRF_TRUSTED_ORIGINS = ['https://*.appspot.com', 'https://*.cloudshell.dev']
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'tickethub',
-        'USER': 'djangouser',
+        'NAME': os.environ.get('DB_NAME', 'tickethub'),
+        'USER': os.environ.get('DB_USER', 'djangouser'),
         'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-        'HOST': '136.87.146.239',
-        'PORT': '3306',
+        'HOST': os.environ.get('DB_HOST', '136.87.146.239'),
+        'PORT': os.environ.get('DB_PORT', '3306'),
     }
 }
 
 STATIC_ROOT = BASE_DIR / 'static'
 INSTALLED_APPS += ['core']
+
+# Sessions live in a signed cookie, so the app needs no Django tables in MySQL:
+# every row it reads or writes is in the TicketHub schema.
+SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+SESSION_COOKIE_HTTPONLY = True
+MESSAGE_STORAGE = 'django.contrib.messages.storage.cookie.CookieStorage'
+LOGIN_URL = '/login/'

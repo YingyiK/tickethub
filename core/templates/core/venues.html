@@ -1,0 +1,28 @@
+{% extends 'core/base.html' %}
+{% block title %}Venues{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between;align-items:center">
+  <div><h1>Venues</h1><p class="sub">Venues, their sections and seats.</p></div>
+  <a class="btn" href="{% url 'venue_create' %}">+ New venue</a>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Venue</th><th>Address</th><th class="num">Sections</th><th class="num">Seats / capacity</th><th class="num">Events</th><th></th></tr></thead>
+  <tbody>
+  {% for v in venues %}
+    <tr>
+      <td><a href="{% url 'venue_detail' v.VenueID %}">{{ v.VenueName }}</a></td>
+      <td>{{ v.Street }}, {{ v.City }}, {{ v.State }} {{ v.ZipCode }}</td>
+      <td class="num">{{ v.SectionCnt }}</td>
+      <td class="num">{{ v.SeatCnt }} / {{ v.Capacity }}</td>
+      <td class="num">{{ v.EventCnt }}</td>
+      <td><div class="actions">
+        <a class="btn ghost small" href="{% url 'venue_edit' v.VenueID %}">Edit</a>
+        <details class="confirm"><summary class="btn danger small">Delete</summary>
+          <form method="post" action="{% url 'venue_delete' v.VenueID %}">{% csrf_token %}
+            Delete {{ v.VenueName }} and its seats? <button class="danger small">Yes, delete</button></form></details>
+      </div></td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="empty">No venues.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

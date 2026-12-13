@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ venue.VenueName }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'venues' %}">← Venues</a></p>
+<h1>{{ venue.VenueName }}</h1>
+<p class="sub">{{ venue.Street }}, {{ venue.City }}, {{ venue.State }} {{ venue.ZipCode }} · <a href="{% url 'venue_edit' venue.VenueID %}">Edit</a></p>
+
+<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card">
+    <h2 style="margin-top:0">Sections</h2>
+    <table><thead><tr><th>Section</th><th class="num">Seats / capacity</th></tr></thead><tbody>
+      {% for s in sections %}<tr><td>{{ s.SectionName }}</td><td class="num">{{ s.SeatCnt }} / {{ s.Capacity }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="empty">No sections.</td></tr>{% endfor %}
+    </tbody></table>
+    <form method="post" action="{% url 'venue_add' venue.VenueID 'section' %}" class="row" style="margin-top:12px" novalidate>{% csrf_token %}
+      <div class="field"><label for="section">Name</label><input id="section" name="section" maxlength="30"></div>
+      <div class="field"><label for="capacity">Capacity</label><input id="capacity" name="capacity" inputmode="numeric"></div>
+      <button>Add section</button></form>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Price zones</h2>
+    <table><thead><tr><th>Zone</th><th class="num">Seats</th></tr></thead><tbody>
+      {% for z in zones %}<tr><td>{{ z.ZoneName }}</td><td class="num">{{ z.SeatCnt }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="empty">No price zones.</td></tr>{% endfor %}
+    </tbody></table>
+    <form method="post" action="{% url 'venue_add' venue.VenueID 'zone' %}" class="row" style="margin-top:12px" novalidate>{% csrf_token %}
+      <div class="field"><label for="zone">Name</label><input id="zone" name="zone" maxlength="30"></div>
+      <button>Add zone</button></form>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Seats</h2>
+  <table><thead><tr><th>Section</th><th>Row</th><th>Zone</th><th>Seat numbers</th><th class="num">Count</th></tr></thead><tbody>
+    {% for s in seats %}<tr><td>{{ s.SectionName }}</td><td>{{ s.RowNo }}</td><td>{{ s.ZoneName }}</td><td>{{ s.FirstNo }}–{{ s.LastNo }}</td><td class="num">{{ s.Cnt }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">No seats yet.</td></tr>{% endfor %}
+  </tbody></table>
+  {% if sections and zones %}
+  <form method="post" action="{% url 'venue_add' venue.VenueID 'seats' %}" class="row" style="margin-top:12px" novalidate>{% csrf_token %}
+    <div class="field"><label for="s_section">Section</label><select id="s_section" name="section">{% for s in sections %}<option>{{ s.SectionName }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="s_zone">Zone</label><select id="s_zone" name="zone">{% for z in zones %}<option>{{ z.ZoneName }}</option>{% endfor %}</select></div>
+    <div class="field" style="width:80px"><label for="row">Row</label><input id="row" name="row" maxlength="5"></div>
+    <div class="field" style="width:110px"><label for="first">First seat #</label><input id="first" name="first" value="1" inputmode="numeric"></div>
+    <div class="field" style="width:110px"><label for="count">How many</label><input id="count" name="count" inputmode="numeric"></div>
+    <button>Add seats</button>
+  </form>
+  {% else %}<p class="muted">Add at least one section and one price zone before adding seats.</p>{% endif %}
+</div>
+{% endblock %}

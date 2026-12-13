@@ -1,0 +1,81 @@
+{% extends 'core/base.html' %}
+{% block title %}Review{% endblock %}
+{% block content %}
+<h1>Review queue</h1>
+<p class="sub">Everything waiting for an admin decision.</p>
+
+<h2>Events waiting for approval ({{ events|length }})</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Event</th><th>Organizer</th><th>Starts</th><th>Venue</th><th>Prices set</th><th class="num">Capacity</th><th></th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td><a href="{% url 'event_detail' e.EventID %}">{{ e.EventName }}</a><br><span class="muted">{{ e.Category }} · submitted {{ e.SubmittedAt|date:"M j" }}</span></td>
+      <td>{{ e.CompanyName }}</td>
+      <td>{{ e.StartTime|date:"M j, Y g:i A" }}</td>
+      <td>{{ e.VenueName }}</td>
+      <td>{% if e.PricedCnt >= e.ZoneCnt and e.ZoneCnt %}<span class="badge Approved">{{ e.PricedCnt }}/{{ e.ZoneCnt }} zones</span>{% else %}<span class="badge Pending">{{ e.PricedCnt }}/{{ e.ZoneCnt }} zones</span>{% endif %}</td>
+      <td class="num">{{ e.Capacity }}</td>
+      <td><div class="actions">
+        <form class="inline" method="post" action="{% url 'decide_event' e.EventID %}">{% csrf_token %}
+          <button class="small" name="decision" value="approve">Approve</button>
+          <button class="danger small" name="decision" value="reject">Reject</button></form>
+      </div></td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="empty">Nothing to review.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Refund requests ({{ refunds|length }})</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Order</th><th>Customer</th><th>Event</th><th>Requested</th><th class="num">Amount</th><th></th></tr></thead>
+  <tbody>
+  {% for r in refunds %}
+    <tr>
+      <td>#{{ r.OrderID }} <span class="badge {{ r.OrderStatus }}">{{ r.OrderStatus }}</span></td>
+      <td>{{ r.Customer|default:"Guest" }}</td>
+      <td>{{ r.EventName }}</td>
+      <td>{{ r.RequestedAt|date:"M j, Y g:i A" }}</td>
+      <td class="num">${{ r.RefundAmount }}</td>
+      <td><form class="inline" method="post" action="{% url 'decide_refund' r.RefundID %}">{% csrf_token %}
+          <button class="small" name="decision" value="approve">Approve</button>
+          <button class="danger small" name="decision" value="reject">Reject</button></form></td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="empty">No refund requests.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Cancellation requests ({{ cancellations|length }})</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Event</th><th>Organizer</th><th>Reason</th><th class="num">Paid orders</th><th></th></tr></thead>
+  <tbody>
+  {% for c in cancellations %}
+    <tr>
+      <td><a href="{% url 'event_detail' c.EventID %}">{{ c.EventName }}</a><br><span class="muted">{{ c.StartTime|date:"M j, Y" }}</span></td>
+      <td>{{ c.OrganizerName }}</td>
+      <td>{{ c.Reason }}</td>
+      <td class="num">{{ c.PaidOrders }}</td>
+      <td><div class="actions">
+        <details class="confirm"><summary class="btn small">Approve</summary>
+          <form method="post" action="{% url 'decide_cancellation' c.RequestID %}">{% csrf_token %}
+            Cancel the event and refund {{ c.PaidOrders }} paid order(s)? <button class="small" name="decision" value="approve">Yes, cancel event</button></form></details>
+        <form class="inline" method="post" action="{% url 'decide_cancellation' c.RequestID %}">{% csrf_token %}
+          <button class="danger small" name="decision" value="reject">Reject</button></form>
+      </div></td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="empty">No cancellation requests.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Organizers waiting for verification ({{ organizers|length }})</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Company</th><th>Contact</th><th>Signed up</th><th></th></tr></thead>
+  <tbody>
+  {% for o in organizers %}
+    <tr><td>{{ o.CompanyName }}</td><td>{{ o.Name }}<br><span class="muted">{{ o.Email }}</span></td>
+      <td>{{ o.CreatedAt|date:"M j, Y" }}</td>
+      <td><form class="inline" method="post" action="{% url 'verify_organizer' o.AccountID %}">{% csrf_token %}<button class="small">Verify</button></form></td></tr>
+  {% empty %}<tr><td colspan="4" class="empty">Everyone is verified.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

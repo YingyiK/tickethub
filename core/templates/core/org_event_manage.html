@@ -1,0 +1,81 @@
+{% extends 'core/base.html' %}
+{% block title %}Manage {{ event.EventName }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'org_events' %}">← My events</a></p>
+<h1>{{ event.EventName }} <span class="badge {{ event.Status }}">{{ event.Status }}</span></h1>
+<p class="sub">{{ event.Category }} · {{ event.StartTime|date:"M j, Y g:i A" }} – {{ event.EndTime|date:"g:i A" }} · {{ event.VenueName }}, {{ event.City }}
+  · <a href="{% url 'event_detail' event.EventID %}">Public page</a></p>
+
+<div class="stats">
+  <div class="stat"><b>{{ stats.Capacity }}</b><span>Capacity</span></div>
+  <div class="stat"><b>{{ stats.SoldCnt }}</b><span>Tickets sold</span></div>
+  <div class="stat"><b>${{ stats.Revenue }}</b><span>Revenue</span></div>
+</div>
+
+{% if editable %}
+<div class="actions" style="margin-bottom:18px">
+  <a class="btn ghost" href="{% url 'org_event_edit' event.EventID %}">Edit details</a>
+  <details class="confirm"><summary class="btn danger">Delete event</summary>
+    <form method="post" action="{% url 'org_event_delete' event.EventID %}">{% csrf_token %}
+      Delete this event, its prices and line-up? <button class="danger small" type="submit">Yes, delete</button></form></details>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-top:0">Zone prices</h2>
+  <p class="muted">Every zone of the venue needs a price before an admin can approve the event. Leave a box empty to remove that price.</p>
+  {% if zones %}
+  <form method="post" action="{% url 'org_set_prices' event.EventID %}" novalidate>
+    {% csrf_token %}
+    <div class="row">
+    {% for z in zones %}
+      <div class="field"><label for="price_{{ z.ZoneName }}">{{ z.ZoneName }} ({{ z.SeatCnt }} seats), $</label>
+        <input id="price_{{ z.ZoneName }}" name="price_{{ z.ZoneName }}" value="{{ z.Price|default_if_none:'' }}" inputmode="decimal" {% if not open_status %}disabled{% endif %}></div>
+    {% endfor %}
+    {% if open_status %}<button type="submit">Save prices</button>{% endif %}
+    </div>
+  </form>
+  {% else %}<p class="muted">This venue has no price zones yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Line-up</h2>
+  <table>
+    <thead><tr><th>Order</th><th>Performer</th><th>Genre</th><th></th></tr></thead>
+    <tbody>
+    {% for p in performers %}
+      <tr><td>{{ p.PerformanceOrder }}</td><td>{{ p.PerformerName }}</td><td>{{ p.Genre|default:"" }}</td>
+        <td>{% if open_status %}<form class="inline" method="post" action="{% url 'org_remove_performer' event.EventID p.PerformerID %}">{% csrf_token %}<button class="danger small" type="submit">Remove</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">No performers yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if open_status %}
+  <form method="post" action="{% url 'org_add_performer' event.EventID %}" class="row" style="margin-top:14px" novalidate>
+    {% csrf_token %}
+    <div class="field" style="width:90px"><label for="order">Order</label><input id="order" name="order" value="{{ next_order }}" inputmode="numeric"></div>
+    <div class="field" style="flex:2"><label for="performer">Existing performer</label>
+      <select id="performer" name="performer"><option value="">—</option>
+        {% for p in all_performers %}<option value="{{ p.PerformerID }}">{{ p.PerformerName }}{% if p.Genre %} ({{ p.Genre }}){% endif %}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="flex:2"><label for="new_name">…or new performer</label><input id="new_name" name="new_name" maxlength="100"></div>
+    <div class="field"><label for="genre">Genre</label><input id="genre" name="genre" maxlength="50"></div>
+    <button type="submit">Add</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Cancellation</h2>
+  {% for r in requests %}
+    <div style="margin-bottom:6px"><span class="badge {{ r.Status }}">{{ r.Status }}</span> {{ r.RequestedAt|date:"M j, Y" }} — {{ r.Reason }}</div>
+  {% empty %}<p class="muted">No cancellation requests.</p>{% endfor %}
+  {% if can_request_cancel %}
+  <form method="post" action="{% url 'org_request_cancel' event.EventID %}" style="margin-top:12px" novalidate>
+    {% csrf_token %}
+    <div class="field"><label for="reason">Ask an admin to cancel this event. If approved, every paid order is refunded automatically.</label>
+      <textarea id="reason" name="reason" maxlength="255" placeholder="Reason"></textarea></div>
+    <button class="danger" type="submit">Request cancellation</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

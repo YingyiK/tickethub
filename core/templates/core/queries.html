@@ -1,0 +1,43 @@
+{% extends 'core/base.html' %}
+{% block title %}Queries{% endblock %}
+{% block content %}
+<h1>Queries</h1>
+<p class="sub">Run one of the project's analysis queries. Pick a query, set its parameters, and see the result.</p>
+<form method="get" class="card" novalidate>
+  <div class="field"><label for="q">Query</label>
+    <select id="q" name="q" onchange="this.form.submit()"><option value="">Choose a query…</option>
+      {% for k, title in presets %}<option value="{{ k }}" {% if k == key %}selected{% endif %}>{{ title }}</option>{% endfor %}
+    </select></div>
+  {% if preset %}
+    {% if fields %}
+    <div class="row">
+      {% for f in fields %}
+      <div class="field"><label for="p_{{ f.name }}">{{ f.label }}</label>
+        {% if f.options %}
+          <select id="p_{{ f.name }}" name="{{ f.name }}">{% for val, text in f.options %}<option value="{{ val }}" {% if val == f.value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+        {% else %}
+          <input id="p_{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}" {% if f.kind == 'date' %}type="date"{% endif %}>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <button type="submit" style="margin-top:12px">Run query</button>
+  {% endif %}
+</form>
+
+{% if preset %}
+<pre class="sql">{{ preset.sql }}</pre>
+{% endif %}
+
+{% if result %}
+<h2>Result · {{ result.rows|length }} row{{ result.rows|length|pluralize }}</h2>
+<div class="table-wrap"><table>
+  <thead><tr>{% for c in result.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in result.rows %}<tr>{% for v in row %}<td>{{ v|default_if_none:"NULL" }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ result.cols|length }}" class="empty">The query returned no rows.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

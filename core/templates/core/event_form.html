@@ -1,0 +1,25 @@
+{% extends 'core/base.html' %}
+{% block title %}{% if event %}Edit event{% else %}New event{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if event %}Edit “{{ event.EventName }}”{% else %}New event{% endif %}</h1>
+<p class="sub">{% if event %}Saving sends the event back to an admin for review.{% else %}The event stays pending until an admin approves it.{% endif %}</p>
+<form method="post" class="card" style="max-width:640px" novalidate>
+  {% csrf_token %}
+  <div class="field"><label for="name">Event name</label><input id="name" name="name" value="{{ v.name }}" maxlength="100"></div>
+  <div class="field"><label for="category">Category</label>
+    <input id="category" name="category" value="{{ v.category }}" list="categories" maxlength="30">
+    <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist></div>
+  <div class="grid">
+    <div class="field"><label for="start">Starts</label><input id="start" name="start" type="datetime-local" value="{{ v.start }}"></div>
+    <div class="field"><label for="end">Ends</label><input id="end" name="end" type="datetime-local" value="{{ v.end }}"></div>
+  </div>
+  <div class="field"><label for="venue">Venue</label>
+    <select id="venue" name="venue"><option value="">Choose a venue</option>
+      {% for x in venues %}<option value="{{ x.VenueID }}" {% if v.venue == x.VenueID|stringformat:"d" %}selected{% endif %}>{{ x.VenueName }} ({{ x.City }})</option>{% endfor %}
+    </select>
+    {% if event %}<div class="muted" style="font-size:13px;margin-top:4px">Changing the venue clears the zone prices.</div>{% endif %}
+  </div>
+  <button type="submit">{% if event %}Save changes{% else %}Submit event{% endif %}</button>
+  <a class="btn ghost" href="{% if event %}{% url 'org_event_manage' event.EventID %}{% else %}{% url 'org_events' %}{% endif %}">Cancel</a>
+</form>
+{% endblock %}

@@ -56,7 +56,7 @@ env_variables:
   DJANGO_SECRET_KEY: 'your-secret-key'
 ```
 
-Update `HOST` in `mysite/settings.py` to your database server's IP, then:
+Set `DB_HOST` (or edit the default in `mysite/settings.py`) to your database server's IP, then:
 
 ```bash
 python3 -m venv venv
@@ -66,6 +66,49 @@ export DB_PASSWORD='your-database-password'
 python manage.py runserver        # run locally
 gcloud app deploy                 # deploy to App Engine
 ```
+
+## Using the web app
+
+Everything a user does goes through the app's own pages; each page runs
+parameterized SQL against the TicketHub schema (`core/views/`). Log in with an
+`ACCOUNT` email and password (passwords are checked with `SHA2(..., 256)`).
+
+| Role | Sample login | What they can do |
+|------|--------------|------------------|
+| Admin | `alice.chen@tickethub.com` / `admin1pw` | Approve or reject events (approval calls `sp_create_inventory`), approve refunds and cancellations, verify organizers, manage venues / sections / zones / seats, sales report, preset queries |
+| Organizer | `henry.zhao@baylive.com` / `org301pw` | Create, edit and delete pending events, set zone prices, manage the line-up, request a cancellation, see sales for their events |
+| Organizer (unverified) | `nathan.scott@newstage.com` / `org307pw` | Blocked from submitting events until an admin verifies them |
+| User | `olivia.martin@gmail.com` / `user5001pw` | Browse and search events, buy seats, see their tickets, request refunds |
+
+Anyone can sign up as a customer or an organizer at `/signup/`.
+
+Where the database objects show up:
+
+- `v_event_sales` and `fn_event_capacity`: event pages, "My events" and the sales report
+- `sp_create_inventory`: called when an admin approves an event
+- `trg_ticket_before_insert`: buying a seat that was just sold shows its error message
+- `trg_ticket_after_insert` / `trg_ticket_after_refund`: seats turn Sold on purchase and Available again when a refund is approved
+- `sql/dbSQL.sql`: the "Queries" page runs those queries with parameters you choose
+
+Invalid input is checked in the app (`core/validate.py`) before it reaches MySQL,
+and database errors (duplicate keys, foreign keys, CHECK constraints, trigger
+`SIGNAL`s) are caught and shown as messages on the page (`core/db.py`).
+
+Sessions are kept in a signed cookie, so the app needs no Django tables in the
+database and `migrate` is not required.
+
+### Running against a local MySQL
+
+```bash
+docker run -d --name tickethub-mysql -e MYSQL_ROOT_PASSWORD=rootpw -p 3307:3306 mysql:8.0
+docker exec -i tickethub-mysql mysql -uroot -prootpw < sql/dbDDL.sql
+docker exec -i tickethub-mysql mysql -uroot -prootpw < sql/dbDML.sql
+docker exec -i tickethub-mysql mysql -uroot -prootpw -e "CREATE USER 'djangouser'@'%' IDENTIFIED WITH mysql_native_password BY 'devpw'; GRANT ALL ON tickethub.* TO 'djangouser'@'%';"
+DB_HOST=127.0.0.1 DB_PORT=3307 DB_PASSWORD=devpw python manage.py runserver
+```
+
+`DB_HOST`, `DB_PORT`, `DB_NAME` and `DB_USER` are read from the environment and
+default to the course server. `DEBUG` is off on App Engine unless `DJANGO_DEBUG=1`.
 
 ## Team
 

@@ -1,0 +1,24 @@
+{% extends 'core/base.html' %}
+{% block title %}Sales report{% endblock %}
+{% block content %}
+<h1>Sales report</h1>
+<p class="sub">Rows of the view <code>v_event_sales</code>, with capacity from the function <code>fn_event_capacity()</code>.</p>
+<div class="stats">
+  <div class="stat"><b>{{ rows|length }}</b><span>Events</span></div>
+  <div class="stat"><b>{{ totals.sold }}</b><span>Tickets sold</span></div>
+  <div class="stat"><b>${{ totals.revenue }}</b><span>Revenue</span></div>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>ID</th><th>Event</th><th>Status</th><th class="num">Sold</th><th class="num">Capacity</th><th class="num">Occupancy</th><th class="num">Revenue</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.EventID }}</td><td><a href="{% url 'event_detail' r.EventID %}">{{ r.EventName }}</a></td>
+      <td><span class="badge {{ r.Status }}">{{ r.Status }}</span></td>
+      <td class="num">{{ r.SoldCnt }}</td><td class="num">{{ r.Capacity }}</td>
+      <td class="num">{% if r.OccupancyPct is not None %}{{ r.OccupancyPct }}%{% else %}–{% endif %}</td>
+      <td class="num">${{ r.Revenue }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="empty">No events.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+<details style="margin-top:16px"><summary class="muted">SQL used</summary><pre class="sql">{{ sql }}</pre></details>
+{% endblock %}
